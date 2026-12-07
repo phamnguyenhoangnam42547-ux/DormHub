@@ -21,6 +21,7 @@ public class Invoice
 
     private Invoice() { }
 
+    /// <summary>Creates a monthly invoice for a resident contract with validated consumption and fee amounts.</summary>
     public static Invoice Create(Guid contractId, int month, int year, decimal kwhShare, decimal m3Share,
         decimal electricAmount, decimal waterAmount, decimal roomFee, DateOnly dueDate)
     {
@@ -28,6 +29,8 @@ public class Invoice
             throw new BusinessRuleException("Month must be between 1 and 12.");
         if (kwhShare < 0 || m3Share < 0)
             throw new BusinessRuleException("Consumption cannot be negative.");
+        if (electricAmount < 0 || waterAmount < 0 || roomFee < 0)
+            throw new BusinessRuleException("Invoice amounts cannot be negative.");
 
         return new Invoice
         {
@@ -44,6 +47,7 @@ public class Invoice
         };
     }
 
+    /// <summary>Marks an unpaid invoice as paid at the given UTC timestamp.</summary>
     public void MarkPaid(DateTime utcNow)
     {
         if (Status == InvoiceStatus.Paid)

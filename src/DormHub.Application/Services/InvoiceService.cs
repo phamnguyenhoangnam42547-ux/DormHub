@@ -28,6 +28,7 @@ public class InvoiceService
     /// </summary>
     public async Task<List<InvoiceDto>> GenerateForRoomAsync(GenerateInvoicesRequest request, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(request);
         if (request.Month is < 1 or > 12)
             throw new BusinessRuleException("Month must be between 1 and 12.");
 
