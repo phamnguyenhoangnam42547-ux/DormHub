@@ -19,8 +19,10 @@ public class GateService
         _qr = qr;
     }
 
+    /// <summary>Validates a QR token's signature, expiry, and contract status, then records a gate access log.</summary>
     public async Task<GateScanResult> ScanAsync(GateScanRequest request, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(request);
         var now = _clock.UtcNow;
         var (result, payload) = _qr.Validate(request.Token ?? string.Empty, now);
 

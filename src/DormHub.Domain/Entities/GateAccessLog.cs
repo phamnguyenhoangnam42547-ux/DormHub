@@ -1,5 +1,6 @@
 namespace DormHub.Domain.Entities;
 
+/// <summary>Audit entry recorded for every QR scan attempt at the dormitory gate.</summary>
 public class GateAccessLog
 {
     public Guid Id { get; private set; } = Guid.NewGuid();
@@ -15,6 +16,6 @@ public class GateAccessLog
         ContractId = contractId;
         ScannedAtUtc = scannedAtUtc;
         Granted = granted;
-        Reason = reason;
+        Reason = reason ?? string.Empty;
     }
 }

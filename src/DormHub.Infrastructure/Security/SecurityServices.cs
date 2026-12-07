@@ -6,7 +6,6 @@ using DormHub.Application.Abstractions;
 using DormHub.Domain.Entities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using QRCoder;
 
 namespace DormHub.Infrastructure.Security;
 
@@ -126,15 +125,5 @@ public class HmacQrTokenService : IQrTokenService
         var b64 = s.Replace('-', '+').Replace('_', '/');
         b64 = b64.PadRight(b64.Length + (4 - b64.Length % 4) % 4, '=');
         return Convert.FromBase64String(b64);
-    }
-}
-
-public class QrCoderImageRenderer : IQrImageRenderer
-{
-    public byte[] RenderPng(string content)
-    {
-        using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(content, QRCodeGenerator.ECCLevel.Q);
-        return new PngByteQRCode(data).GetGraphic(10);
     }
 }
