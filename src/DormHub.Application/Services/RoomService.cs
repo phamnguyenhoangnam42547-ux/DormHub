@@ -21,6 +21,9 @@ public class RoomService
     public async Task<BuildingDto> CreateBuildingAsync(CreateBuildingRequest request, CancellationToken ct = default)
     {
         var building = new Building(request.Name, request.Address);
+        if (await _db.Buildings.AnyAsync(b => b.Name == building.Name, ct))
+            throw new BusinessRuleException($"Building {building.Name} already exists.");
+
         _db.Buildings.Add(building);
         await _db.SaveChangesAsync(ct);
         return new BuildingDto(building.Id, building.Name, building.Address);
@@ -31,12 +34,12 @@ public class RoomService
 
     public async Task<RoomDto> CreateRoomAsync(CreateRoomRequest request, CancellationToken ct = default)
     {
-        if (!await _db.Buildings.AnyAsync(b => b.Id == request.BuildingId, ct))
-            throw new NotFoundException("Building not found.");
-        if (await _db.Rooms.AnyAsync(r => r.BuildingId == request.BuildingId && r.Number == request.Number.Trim(), ct))
-            throw new BusinessRuleException($"Room {request.Number} already exists in this building.");
-
         var room = new Room(request.BuildingId, request.Number, request.Capacity, request.MonthlyPrice);
+        if (!await _db.Buildings.AnyAsync(b => b.Id == room.BuildingId, ct))
+            throw new NotFoundException("Building not found.");
+        if (await _db.Rooms.AnyAsync(r => r.BuildingId == room.BuildingId && r.Number == room.Number, ct))
+            throw new BusinessRuleException($"Room {room.Number} already exists in this building.");
+
         _db.Rooms.Add(room);
         await _db.SaveChangesAsync(ct);
         return await GetAsync(room.Id, ct);

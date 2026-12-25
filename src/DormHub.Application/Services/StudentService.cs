@@ -59,7 +59,7 @@ public class StudentService
 
     public async Task<StudentDto> GetByCodeAsync(string code, CancellationToken ct = default)
     {
-        var trimmed = code.Trim();
+        var trimmed = (code ?? string.Empty).Trim();
         var student = await _db.Students.FirstOrDefaultAsync(s => s.StudentCode == trimmed, ct)
             ?? throw new NotFoundException("Student not found.");
         return ToDto(student);
