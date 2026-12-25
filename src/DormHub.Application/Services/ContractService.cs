@@ -42,8 +42,19 @@ public class ContractService
             var room = await _db.Rooms.FirstOrDefaultAsync(r => r.Id == request.RoomId, ct)
                 ?? throw new NotFoundException("Room not found.");
 
+            var overdueContracts = await _db.Contracts
+                .Where(c => c.StudentId == student.Id && c.Status == ContractStatus.Active && c.EndDate < today)
+                .ToListAsync(ct);
+            if (overdueContracts.Count > 0)
+            {
+                // Persist Expired before inserting a new Active row so the DB filtered unique index never fails.
+                foreach (var overdue in overdueContracts)
+                    overdue.MarkExpired();
+                await _db.SaveChangesAsync(ct);
+            }
+
             var hasActive = await _db.Contracts.AnyAsync(
-                c => c.StudentId == student.Id && c.Status == ContractStatus.Active && c.EndDate >= today, ct);
+                c => c.StudentId == student.Id && c.Status == ContractStatus.Active, ct);
             if (hasActive)
                 throw new BusinessRuleException($"Student {student.StudentCode} already has an active contract.");
 
@@ -88,6 +99,11 @@ public class ContractService
     public async Task<ContractDto> RenewAsync(Guid id, RenewContractRequest request, CancellationToken ct = default)
     {
         var contract = await FindAsync(id, ct);
+        if (contract.Status == ContractStatus.Active && contract.EndDate < _clock.Today)
+        {
+            contract.MarkExpired();
+            await _db.SaveChangesAsync(ct);
+        }
         contract.Renew(request.NewEndDate);
         await _db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
@@ -100,6 +116,9 @@ public class ContractService
         var overdue = await _db.Contracts
             .Where(c => c.Status == ContractStatus.Active && c.EndDate < today)
             .ToListAsync(ct);
+        if (overdue.Count == 0)
+            return 0;
+
         foreach (var c in overdue) c.MarkExpired();
         await _db.SaveChangesAsync(ct);
         return overdue.Count;

@@ -2,6 +2,7 @@ using DormHub.Api.Infrastructure;
 using DormHub.Application.Dtos;
 using DormHub.Application.Services;
 using DormHub.Domain;
+using DormHub.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -58,6 +59,10 @@ public class ContractsController : ControllerBase
     /// <summary>The signed-in student's own contracts.</summary>
     [HttpGet("me/contracts")]
     [Authorize(Roles = "Student")]
-    public async Task<ActionResult<List<ContractDto>>> Mine(CancellationToken ct) =>
-        Ok(await _contracts.ListAsync(null, User.StudentId(), ct));
+    public async Task<ActionResult<List<ContractDto>>> Mine(CancellationToken ct)
+    {
+        if (User.StudentId() is not { } studentId)
+            throw new ForbiddenException("Student identity is missing from token.");
+        return Ok(await _contracts.ListAsync(null, studentId, ct));
+    }
 }
